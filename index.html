@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>免疫工程師：逆轉氣喘風暴 - 高級版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1a1f3a 50%, #0d1b3a 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: #e2e8f0;
+        }
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #10b981 0%, #0ea5e9 100%);
+            border-radius: 5px;
+        }
+        
+        /* HUD 面板樣式 */
+        .hud-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: linear-gradient(180deg, rgba(15, 23, 42, 0.95) 0%, rgba(15, 23, 42, 0.7) 100%);
+            border-bottom: 2px solid #10b981;
+            padding: 15px 20px;
+            backdrop-filter: blur(10px);
+        }
+        .hud-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+        }
+        .hud-stat {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .hud-label {
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #60a5fa;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .hud-bar {
+            height: 8px;
+            background: rgba(30, 30, 40, 0.8);
+            border-radius: 4px;
+            overflow: hidden;
+            border: 1px solid rgba(100, 150, 255, 0.3);
+        }
+        .hud-bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: all 0.5s ease;
+            box-shadow: 0 0 10px currentColor;
+        }
+        .hud-bar-fill.inflammation {
+            background: linear-gradient(90deg, #ef4444, #f97316, #fbbf24);
+            animation: pulseRed 2s infinite;
+        }
+        .hud-bar-fill.balance {
+            background: linear-gradient(90deg, #ef4444, #fbbf24, #10b981);
+        }
+        .hud-bar-fill.health {
+            background: linear-gradient(90deg, #10b981, #0ea5e9, #8b5cf6);
+        }
+        @keyframes pulseRed {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        .hud-value {
+            font-size: 11px;
+            color: #cbd5e1;
+            font-weight: 600;
+        }
+
+        .scene {
+            display: none;
+            animation: fadeIn 0.5s ease-in;
+            padding-top: 140px;
+            padding-bottom: 40px;
+            min-height: 100vh;
+        }
+        .scene.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 膠囊卡片樣式 */
+        .capsule-card {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            border: 2px solid rgba(100, 150, 255, 0.3);
+            border-radius: 20px;
+            padding: 24px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .capsule-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.5s;
+        }
+        .capsule-card:hover::before {
+            left: 100%;
+        }
+        .capsule-card:hover:not(:disabled) {
+            transform: scale(1.02) translateY(-4px);
+            border-color: rgba(100, 200, 255, 0.8);
+            box-shadow: 0 0 30px rgba(100, 200, 255, 0.3);
+        }
+        .capsule-card.correct {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+            border-color: #06b6d4 !important;
+            box-shadow: 0 0 40px rgba(16, 185, 129, 0.6) !important;
+            animation: correctPulse 0.6s ease;
+        }
+        .capsule-card.incorrect {
+            background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%) !important;
+            border-color: #ef4444 !important;
+            animation: shake 0.5s ease;
+        }
+        @keyframes correctPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        /* 進度條樣式 */
+        .progress-bar {
+            height: 6px;
+            background: rgba(30, 30, 40, 0.8);
+            border-radius: 3px;
+            overflow: hidden;
+            border: 1px solid rgba(100, 150, 255, 0.3);
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #10b981, #0ea5e9, #8b5cf6);
+            border-radius: 3px;
+            transition: width 0.6s ease;
+            box-shadow: 0 0 10px #10b981;
+        }
+
+        /* 浮動粒子動畫 */
+        @keyframes float-down {
+            0% {
+                transform: translateY(-20px) translateX(0);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(200px) translateX(30px);
+                opacity: 0;
+            }
+        }
+        .floating-particle {
+            position: absolute;
+            animation: float-down 2s ease-in-out forwards;
+            font-size: 20px;
+            z-index: 50;
+        }
+
+        /* 細胞工程動畫 */
+        .cell-engineering {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 200px;
+        }
+        .cell-icon {
+            font-size: 80px;
+            color: #60a5fa;
+            text-shadow: 0 0 30px #60a5fa;
+        }
+        .cell-icon.engineered {
+            color: #10b981;
+            text-shadow: 0 0 40px #10b981;
+        }
+        .progress-text {
+            margin-top: 20px;
+            font-size: 14px;
+            color: #cbd5e1;
+            text-align: center;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+        .progress-percentage {
+            color: #10b981;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        /* Chart 容器 */
+        .chart-container {
+            position: relative;
+            height: 320px;
+            margin: 20px 0;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(100, 150, 255, 0.2);
+            border-radius: 15px;
+            padding: 15px;
+        }
+
+        /* 數據標籤 */
+        .data-tab {
+            padding: 12px 20px;
+            background: rgba(100, 150, 255, 0.1);
+            border: 2px solid rgba(100, 150, 255, 0.3);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 8px;
+            font-weight: 600;
+            color: #cbd5e1;
+            display: inline-block;
+        }
+        .data-tab:hover {
+            background: rgba(100, 150, 255, 0.2);
+            border-color: rgba(100, 150, 255, 0.6);
+            transform: translateY(-2px);
+        }
+        .data-tab.checked {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            border-color: #10b981;
+            color: white;
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+        }
+
+        /* 證書樣式 */
+        .certificate {
+            background: linear-gradient(135deg, #fef08a 0%, #fef3c7 50%, #fde68a 100%);
+            border: 8px double #d97706;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            color: #78350f;
+            margin: 20px auto;
+            max-width: 700px;
+            box-shadow: 0 20px 60px rgba(217, 119, 6, 0.3);
+            animation: certGlow 3s ease-in-out infinite;
+        }
+        @keyframes certGlow {
+            0%, 100% { box-shadow: 0 20px 60px rgba(217, 119, 6, 0.3); }
+            50% { box-shadow: 0 20px 80px rgba(217, 119, 6, 0.5); }
+        }
+        .certificate h2 {
+            font-size: 28px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+        }
+        .certificate-content {
+            font-size: 16px;
+            line-height: 1.8;
+        }
+
+        /* 背景網格 */
+        .stage-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: -1;
+            pointer-events: none;
+        }
+        .grid-bg {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(16, 185, 129, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(16, 185, 129, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: moveGrid 20s linear infinite;
+        }
+        @keyframes moveGrid {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(50px, 50px); }
+        }
+
+        /* 老鼠 GIF 圖片樣式 - 霓虹發光效果 */
+        .mouse-gif-image {
+            width: 180px;  /* 寬度設定在 150-200px 範圍內 */
+            height: auto;  /* 高度自動適應圖片寬高比 */
+            border-radius: 20px;  /* 圓角邊框 */
+            
+            /* 多層霓虹紫藍色發光陰影 - 營造顯微鏡監測感 */
+            box-shadow: 
+                0 0 20px rgba(96, 165, 250, 0.5),     /* 內層藍色光暈 */
+                0 0 40px rgba(139, 92, 246, 0.3),    /* 中層紫色光暈 */
+                0 0 60px rgba(59, 130, 246, 0.2),    /* 外層深藍光環 */
+                inset 0 0 20px rgba(96, 165, 250, 0.1);  /* 內側淡藍光效果 */
+            
+            /* 脈動發光動畫 */
+            animation: mouseGlowPulse 2s ease-in-out infinite;
+            
+            /* 平滑互動過渡 */
+            transition: transform 0.3s ease;
+        }
+
+        .mouse-gif-image:hover {
+            transform: scale(1.05);  /* 滑鼠懸停時輕微放大 */
+        }
+
+        /* 發光脈動動畫定義 - 營造儀器螢幕的動態感 */
+        @keyframes mouseGlowPulse {
+            0%, 100% {
+                box-shadow: 
+                    0 0 20px rgba(96, 165, 250, 0.5),
+                    0 0 40px rgba(139, 92, 246, 0.3),
+                    0 0 60px rgba(59, 130, 246, 0.2),
+                    inset 0 0 20px rgba(96, 165, 250, 0.1);
+            }
+            50% {
+                box-shadow: 
+                    0 0 30px rgba(96, 165, 250, 0.7),
+                    0 0 50px rgba(139, 92, 246, 0.5),
+                    0 0 80px rgba(59, 130, 246, 0.3),
+                    inset 0 0 30px rgba(96, 165, 250, 0.15);
+            }
+        }
+
+        /* 按鈕樣式 */
+        .btn-primary {
+            background: linear-gradient(135deg, #10b981 0%, #0ea5e9 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 16px;
+            letter-spacing: 0.5px;
+        }
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(16, 185, 129, 0.4);
+        }
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* 文字發光效果 */
+        .glow-text {
+            color: #10b981;
+            text-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+        }
+        .glow-text-red {
+            color: #ef4444;
+            text-shadow: 0 0 20px rgba(239, 68, 68, 0.4);
+        }
+
+        /* 答錯快閃遮罩樣式 */
+        #wrong-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 5000;
+            gap: 20px;
+        }
+
+        #wrong-overlay.show {
+            display: flex;
+            animation: wrongFlash 1s ease-in-out;
+        }
+
+        @keyframes wrongFlash {
+            0% {
+                opacity: 0;
+            }
+            25% {
+                opacity: 1;
+            }
+            75% {
+                opacity: 1;
+            }
+            100% {
+                opacity: 0;
+            }
+        }
+
+        #wrong-overlay img {
+            max-width: 80%;
+            max-height: 60vh;
+            object-fit: contain;
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        #wrong-overlay p {
+            font-size: 28px;
+            color: #ef4444;
+            font-weight: 700;
+            text-align: center;
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        /* 遊戲失敗全螢幕畫面 */
+        #game-over-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(0, 0, 0, 0.95) 0%, rgba(20, 30, 60, 0.95) 100%);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            gap: 30px;
+        }
+
+        #game-over-screen.show {
+            display: flex;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        .game-over-content {
+            text-align: center;
+            max-width: 600px;
+        }
+
+        .game-over-title {
+            font-size: 48px;
+            font-weight: 900;
+            color: #ef4444;
+            margin-bottom: 20px;
+            text-shadow: 0 0 40px rgba(239, 68, 68, 0.6);
+            animation: shake 0.5s ease-in-out;
+        }
+
+        .game-over-text {
+            font-size: 20px;
+            color: #e2e8f0;
+            line-height: 1.8;
+            margin-bottom: 30px;
+        }
+
+        .game-over-stats {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin: 20px 0;
+        }
+
+        .game-over-stat-item {
+            background: rgba(100, 100, 120, 0.3);
+            border: 2px solid #ef4444;
+            border-radius: 10px;
+            padding: 15px 25px;
+            color: #fca5a5;
+            font-weight: 600;
+        }
+
+        .game-over-button {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            border: none;
+            padding: 16px 40px;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 30px rgba(16, 185, 129, 0.3);
+        }
+
+        .game-over-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 50px rgba(16, 185, 129, 0.6);
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-15px); }
+            75% { transform: translateX(15px); }
+        }
+    </style>
+</head>
+<body>
+    <div class="stage-background">
+        <div class="grid-bg"></div>
+    </div>
+
+    <div class="hud-container">
+        <div class="hud-content">
+            <div class="hud-stat">
+                <div class="hud-label">
+                    <i class="fas fa-lungs text-red-500"></i>
+                    Airway Inflammation
+                </div>
+                <div class="hud-bar">
+                    <div class="hud-bar-fill inflammation" id="hudInflammation" style="width: 90%"></div>
+                </div>
+                <div class="hud-value">發炎度: <span id="hudInflammationValue">90%</span></div>
+            </div>
+
+            <div class="hud-stat">
+                <div class="hud-label">
+                    <i class="fas fa-scale-balanced text-blue-500"></i>
+                    Th1/Th2 Balance
+                </div>
+                <div class="hud-bar">
+                    <div class="hud-bar-fill balance" id="hudBalance" style="width: 10%"></div>
+                </div>
+                <div class="hud-value">Th1: <span id="hudTh1Value">10%</span> | Th2: <span id="hudTh2Value">90%</span></div>
+            </div>
+
+            <div class="hud-stat">
+                <div class="hud-label">
+                    <i class="fas fa-heart text-green-500"></i>
+                    Lung Health
+                </div>
+                <div class="hud-bar">
+                    <div class="hud-bar-fill health" id="hudHealth" style="width: 20%"></div>
+                </div>
+                <div class="hud-value">健康度: <span id="hudHealthValue">20%</span></div>
+            </div>
+
+            <div class="hud-stat">
+                <div class="hud-label">
+                    <i class="fas fa-heart-pulse text-red-500"></i>
+                    Life Points
+                </div>
+                <div class="hud-bar">
+                    <div class="hud-bar-fill health" id="hudHP" style="width: 100%; background: linear-gradient(90deg, #ef4444, #f43f5e, #ec4899) !important;"></div>
+                </div>
+                <div class="hud-value" style="color: #f43f5e; font-weight: 700;">生命值: <span id="hudHPValue">100</span>/100</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="min-h-screen flex items-center justify-center p-4">
+        <div id="dashboard" class="scene active w-full max-w-4xl">
+            <div class="bg-slate-800 bg-opacity-90 rounded-2xl shadow-2xl p-10 backdrop-blur-sm border border-cyan-500 border-opacity-30">
+                <div class="text-center mb-8">
+                    <h1 class="text-5xl md:text-6xl font-bold glow-text mb-4 animate__animated animate__fadeInDown">
+                        <i class="fas fa-dna"></i> 免疫工程師
+                    </h1>
+                    <h2 class="text-3xl md:text-4xl font-semibold glow-text-red mb-2 animate__animated animate__fadeInUp">
+                        逆轉氣喘風暴
+                    </h2>
+                    <p class="text-xl text-cyan-300 mb-2 font-medium animate__animated animate__fadeInUp animate__delay-1s">
+                        Immune Engineer: Reversing the Asthma Storm
+                    </p>
+                    <p class="text-sm text-slate-400 animate__animated animate__fadeInUp animate__delay-1s">
+                        Based on Prof. Li's Revolutionary DLL1-DCs Gene Engineering Research
+                    </p>
+                </div>
+
+                <div class="my-12 flex justify-center">
+                    <img 
+                        src="https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExdzNjbmI1ajZ4YjYyMGoxMjZrdDRqMXc3dzE4bXJoNHBsbmdmbmttMyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/YY3U8xfvlimnRIMbJV/giphy.gif" 
+                        alt="實驗小鼠" 
+                        class="mouse-gif-image"
+                    />
+                </div>
+
+                <div class="bg-gradient-to-r from-slate-700 to-slate-600 border-2 border-cyan-400 rounded-xl p-6 mb-8">
+                    <h3 class="text-2xl font-bold text-cyan-300 mb-4 flex items-center gap-2">
+                        <i class="fas fa-flask"></i> 過敏性氣喘患病小鼠臨床表徵
+                    </h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-slate-800 rounded-lg p-5 border-l-4 border-red-500">
+                            <h4 class="text-lg font-bold text-red-400 mb-3 flex items-center gap-2">
+                                <i class="fas fa-heartbeat"></i> 臨床特徵
+                            </h4>
+                            <ul class="space-y-2 text-slate-300 text-sm">
+                                <li class="flex items-start">
+                                    <span class="text-red-400 font-bold mr-2">●</span>
+                                    <span>血清 IgE 濃度極高（Elevated serum IgE）</span>
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="text-red-400 font-bold mr-2">●</span>
+                                    <span>出現呼吸道過度反應（BHR/AHR）⚠️</span>
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="text-red-400 font-bold mr-2">●</span>
+                                    <span>頻繁咳嗽與呼吸困難</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="bg-slate-800 rounded-lg p-5 border-l-4 border-purple-500">
+                            <h4 class="text-lg font-bold text-purple-400 mb-3 flex items-center gap-2">
+                                <i class="fas fa-microscope"></i> 病理特徵
+                            </h4>
+                            <ul class="space-y-2 text-slate-300 text-sm">
+                                <li class="flex items-start">
+                                    <span class="text-purple-400 font-bold mr-2">●</span>
+                                    <span>肺部大量發炎細胞浸潤（Eosinophil 爆增）</span>
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="text-purple-400 font-bold mr-2">●</span>
+                                    <span>支氣管壁顯著增厚（Airway remodeling）</span>
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="text-purple-400 font-bold mr-2">●</span>
+                                    <span>黏液過度分泌（Mucus hypersecretion）</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-center my-6">
+                    <p class="text-slate-300 mb-6 text-base leading-relaxed">
+                        您的使命是運用免疫分子與<span class="text-cyan-400 font-semibold">基因工程細胞療法</span>的知識，完成三個進階實驗挑戰，<br>
+                        成功將 Th2 優勢的免疫失衡<span class="text-emerald-400 font-semibold">重新編程至 Th1 反應</span>，逆轉過敏性氣喘。
+                    </p>
+                    <button id="startBtn" class="btn-primary text-xl px-12 py-4 animate__animated animate__pulse animate__infinite" onclick="startGame()">
+                        <i class="fas fa-play mr-2"></i> 開始實驗
+                    </button>
+                </div>
+                <p style="margin-top: 24px; text-align: right; font-size: 11px; color: #64748b; letter-spacing: 0.5px;">製作者：B101112131 林蔚然</p>
+            </div>
+        </div>
+
+        <div id="stage1" class="scene w-full max-w-4xl">
+            <div class="bg-slate-800 bg-opacity-90 rounded-2xl shadow-2xl p-10 backdrop-blur-sm border border-cyan-500 border-opacity-30">
+                <div class="mb-8">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-3xl font-bold glow-text flex items-center gap-3">
+                            <i class="fas fa-brain"></i> Immune Mechanism Diagnosis
+                        </h2>
+                        <div class="bg-gradient-to-r from-purple-600 to-blue-600 text-white px-4 py-1 rounded-full font-bold text-sm">
+                            LEVEL 1 / 3
+                        </div>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 33.33%"></div>
+                    </div>
+                </div>
+
+                <div class="bg-gradient-to-r from-slate-700 to-slate-600 border-2 border-orange-400 rounded-xl p-6 mb-6">
+                    <h3 class="text-xl font-bold text-orange-300 mb-2 flex items-center gap-2">
+                        <i class="fas fa-microscope"></i> 診斷題目
+                    </h3>
+                    <p class="text-base text-slate-200 leading-relaxed mb-3">
+                        研究員，請分析引發該小鼠「<span class="text-red-400 font-semibold">過敏性嗜酸性球呼吸道發炎（Allergic eosinophilic airway inflammation）</span>」的核心免疫細胞與細胞激素為何？
+                    </p>
+                    <div class="bg-slate-900 border-l-4 border-orange-500 pl-4 py-2 rounded text-xs text-slate-400">
+                        <strong class="text-orange-300">提示：</strong> 思考高 IgE、Eosinophil 浸潤與肥大細胞活化的上游關鍵驅動力...
+                    </div>
+                </div>
+
+                <div class="space-y-4 mb-6">
+                    <button class="capsule-card w-full text-left" onclick="checkAnswer1('A')">
+                        <div class="flex items-start gap-4">
+                            <div class="text-2xl text-blue-400 flex-shrink-0 mt-1">
+                                <i class="fas fa-shield-halved"></i>
+                            </div>
+                            <div>
+                                <span class="block font-bold text-blue-300 text-lg mb-1">A) Th1 細胞反應驅動</span>
+                                <span class="text-sm text-slate-400">主要涉及分泌 IFN-γ 與 IL-12，啟動細胞吞噬與細胞毒性反應。</span>
+                            </div>
+                        </div>
+                    </button>
+
+                    <button class="capsule-card w-full text-left" onclick="checkAnswer1('B')">
+                        <div class="flex items-start gap-4">
+                            <div class="text-2xl text-emerald-400 flex-shrink-0 mt-1">
+                                <i class="fas fa-dna"></i>
+                            </div>
+                            <div>
+                                <span class="block font-bold text-emerald-300 text-lg mb-1">B) Th2 細胞與 ILC2 反應過度活化</span>
+                                <span class="text-sm text-slate-400">主要涉及分泌 IL-4, IL-5, IL-13，導致 B 細胞類別轉換產生 IgE 並召喚嗜酸性球。</span>
+                            </div>
+                        </div>
+                    </button>
+
+                    <button class="capsule-card w-full text-left" onclick="checkAnswer1('C')">
+                        <div class="flex items-start gap-4">
+                            <div class="text-2xl text-purple-400 flex-shrink-0 mt-1">
+                                <i class="fas fa-hand-holding-hand"></i>
+                            </div>
+                            <div>
+                                <span class="block font-bold text-purple-300 text-lg mb-1">C) Treg 細胞反應佔優勢</span>
+                                <span class="text-sm text-slate-400">主要涉及分泌大量 IL-10 與 TGF-β，強力抑制周邊免疫細胞並建立免疫耐受性。</span>
+                            </div>
+                        </div>
+                    </button>
+                </div>
+
+                <div id="feedback1" class="hidden bg-gradient-to-r from-slate-900 to-slate-800 border-2 border-blue-400 rounded-lg p-5 mb-6">
+                    <p id="feedbackText1" class="text-slate-200 text-base flex items-start gap-3"></p>
+                </div>
+
+                <div id="explanation1" class="hidden bg-gradient-to-r from-slate-900 to-slate-800 border-2 border-emerald-500 rounded-lg p-6 mb-6">
+                    <h4 class="text-lg font-bold text-emerald-400 mb-3 flex items-center gap-2">
+                        <i class="fas fa-check-circle"></i> 正確答案解析
+                    </h4>
+                    <div class="space-y-3 text-slate-300 text-sm">
+                        <p>
+                            <strong class="text-emerald-400">Th2 偏向的免疫反應</strong>是引發過敏性氣喘的核心病理機制：
+                        </p>
+                        <div class="bg-slate-800 p-4 rounded-lg border-l-4 border-emerald-400 space-y-2">
+                            <p><strong>IL-4：</strong> 促使 B 細胞進行抗體類別轉換（Class Switching），大量分泌 <strong class="text-red-400">IgE</strong>。</p>
+                            <p><strong>IL-5：</strong> 負責骨髓中<strong class="text-orange-400">嗜酸性球（Eosinophil）</strong>的分化、活化與呼吸道募集。</p>
+                            <p><strong>IL-13：</strong> 刺激杯狀細胞導致支氣管黏液過度分泌，並直接誘發呼吸道高反應性（AHR）。</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="particleContainer" class="relative w-full h-0"></div>
+
+                <div class="flex justify-between mt-4">
+                    <button class="text-cyan-400 font-bold py-2 px-4 rounded-lg hover:bg-slate-700 transition flex items-center gap-2" onclick="backToDashboard()">
+                        <i class="fas fa-arrow-left"></i> 返回主畫面
+                    </button>
+                    <button id="nextBtn1" class="btn-primary hidden px-6 py-2 flex items-center gap-2" onclick="goToStage2()">
+                        進入關卡 2 <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="stage2" class="scene w-full max-w-4xl">
+            <div class="bg-slate-800 bg-opacity-90 rounded-2xl shadow-2xl p-10 backdrop-blur-sm border border-cyan-500 border-opacity-30">
+                <div class="mb-8">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-3xl font-bold glow-text flex items-center gap-3">
+                            <i class="fas fa-flask-vial"></i> Therapeutic Strategy
+                        </h2>
+                        <div class="bg-gradient-to-r from-purple-600 to-blue-600 text-white px-4 py-1 rounded-full font-bold text-sm">
+                            LEVEL 2 / 3
+                        </div>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 66.66%"></div>
+                    </div>
+                </div>
+
+                <div class="bg-gradient-to-r from-slate-700 to-slate-600 border-2 border-emerald-400 rounded-xl p-6 mb-6">
+                    <h3 class="text-xl font-bold text-emerald-300 mb-2 flex items-center gap-2">
+                        <i class="fas fa-lightbulb"></i> 治療策略抉擇
+                    </h3>
+                    <p class="text-base text-slate-200 leading-relaxed mb-3">
+                        我們希望打破 Th2 偏向的免疫失衡，將免疫微環境從 <strong class="text-orange-300">Th2 Polarization</strong> 重新編程至 <strong class="text-emerald-400">Th1 反應</strong>。根據先進的 Notch 訊號通路研究，哪一種細胞修飾療法最能有效達成此目標？
+                    </p>
+                    <div class="bg-slate-900 border-l-4 border-emerald-500 pl-4 py-2 rounded text-xs text-slate-400">
+                        <strong class="text-emerald-300">提示：</strong> 尋找能夠表達特定 Notch 配體（Ligand），在抗原呈現時主動引導 T 細胞分化為 Th1 的細胞工程...
+                    </div>
+                </div>
+
+                <div class="space-y-4 mb-6">
+                    <button class="capsule-card w-full text-left" onclick="checkAnswer2('A')">
+                        <div class="flex items-start gap-4">
+                            <div class="text-2xl text-blue-400 flex-shrink-0 mt-1">
+                                <i class="fas fa-syringe"></i>
+                            </div>
+                            <div>
+                                <span class="block font-bold text-blue-300 text-lg mb-1">A) 直接全身性注射重組 IL-12 蛋白</span>
+                                <span class="text-sm text-slate-400">利用純化細胞激素嘗試在體內直接扭轉微環境，但可能有半衰期短與全身性毒性的風險。</span>
+                            </div>
+                        </div>
+                    </button>
+
+                    <button class="capsule-card w-full text-left" onclick="checkAnswer2('B')">
+                        <div class="flex items-start gap-4">
+                            <div class="text-2xl text-purple-400 flex-shrink-0 mt-1">
+                                <i class="fas fa-users-gear"></i>
+                            </div>
+                            <div>
+                                <span class="block font-bold text-purple-300 text-lg mb-1">B) 導入體外擴增的未修飾 Foxp3+ Treg 細胞</span>
+                                <span class="text-sm text-slate-400">採取全面性免疫抑制策略，雖然能緩解整體發炎，但無法做到特異性的「Th2 到 Th1 免疫重編程」。</span>
+                            </div>
+                        </div>
+                    </button>
+
+                    <button class="capsule-card w-full text-left" onclick="checkAnswer2('C')">
+                        <div class="flex items-start gap-4">
+                            <div class="text-2xl text-emerald-400 flex-shrink-0 mt-1">
+                                <i class="fas fa-gear"></i>
+                            </div>
+                            <div>
+                                <span class="block font-bold text-emerald-300 text-lg mb-1">C) 採用 DLL1 基因修飾之樹突細胞 (DLL1-DCs) 過繼轉移</span>
+                                <span class="text-sm text-slate-400">利用腺病毒載體讓樹突細胞高度表達 Delta-like ligand 1，藉由 Notch 訊號強迫幼稚 T 細胞向 Th1 分化。</span>
+                            </div>
+                        </div>
+                    </button>
+                </div>
+
+                <div id="feedback2" class="hidden bg-gradient-to-r from-slate-900 to-slate-800 border-2 border-blue-400 rounded-lg p-5 mb-6">
+                    <p id="feedbackText2" class="text-slate-200 text-base flex items-start gap-3"></p>
+                </div>
+
+                <div id="cellEngineeringAnimation" class="hidden cell-engineering mb-6">
+                    <div class="text-center">
+                        <i class="cell-icon fas fa-circle-notch animate__spin inline-block" id="cellIcon"></i>
+                        <div class="progress-text">
+                            <div class="mb-1 text-slate-300">腺病毒載體 Ad-DLL1 轉導樹突細胞中...</div>
+                            <div><span class="progress-percentage" id="progressPercentage">0%</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="explanation2" class="hidden bg-gradient-to-r from-slate-900 to-slate-800 border-2 border-emerald-500 rounded-lg p-6 mb-6">
+                    <h4 class="text-lg font-bold text-emerald-400 mb-3 flex items-center gap-2">
+                        <i class="fas fa-check-circle"></i> DLL1-DCs 細胞療法重編程機制
+                    </h4>
+                    <div class="space-y-4 text-slate-300 text-sm">
+                        <div class="bg-slate-800 p-4 rounded-lg border-l-4 border-emerald-400">
+                            <p class="font-bold text-emerald-300 mb-2"><i class="fas fa-dna"></i> 基因工程導向</p>
+                            <p>透過重組腺病毒將 <strong>Delta-like ligand 1 (DLL1)</strong> 基因轉入骨髓來源的樹突細胞（DCs），使其表面高度表現 DLL1 配體。</p>
+                        </div>
+                        <div class="bg-slate-800 p-4 rounded-lg border-l-4 border-blue-400">
+                            <p class="font-bold text-blue-300 mb-2"><i class="fas fa-network-wired"></i> Notch 3 受體交互作用</p>
+                            <p>當 DLL1-DCs 呈現抗原給幼稚 T 細胞（Th0）時，表面 DLL1 與 T 細胞上的 <strong>Notch 3 受體</strong>結合，選擇性啟動 Th1 分化轉錄因子，使 T 細胞大量分泌 <strong class="text-emerald-400">IFN-γ</strong>，反向強力抑制 Th2 反應。</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-between mt-4">
+                    <button class="text-cyan-400 font-bold py-2 px-4 rounded-lg hover:bg-slate-700 transition flex items-center gap-2" onclick="backToStage1()">
+                        <i class="fas fa-arrow-left"></i> 返回關卡 1
+                    </button>
+                    <button id="nextBtn2" class="btn-primary hidden px-6 py-2 flex items-center gap-2" onclick="goToStage3()">
+                        進入關卡 3 <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="stage3" class="scene w-full max-w-4xl">
+            <div class="bg-slate-800 bg-opacity-90 rounded-2xl shadow-2xl p-10 backdrop-blur-sm border border-cyan-500 border-opacity-30">
+                <div class="mb-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-3xl font-bold glow-text flex items-center gap-3">
+                            <i class="fas fa-chart-bar"></i> Data Verification
+                        </h2>
+                        <div class="bg-gradient-to-r from-purple-600 to-blue-600 text-white px-4 py-1 rounded-full font-bold text-sm">
+                            LEVEL 3 / 3
+                        </div>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 100%"></div>
+                    </div>
+                </div>
+
+                <div class="bg-gradient-to-r from-slate-700 to-slate-600 border-2 border-purple-400 rounded-xl p-6 mb-6">
+                    <h3 class="text-xl font-bold text-purple-300 mb-2 flex items-center gap-2">
+                        <i class="fas fa-calculator"></i> 實驗數據分析
+                    </h3>
+                    <p class="text-base text-slate-200 leading-relaxed">
+                        請點擊下方分頁標籤，切換並分析 <strong class="text-cyan-400">Chart.js 動態圖表</strong> 呈現的各組數據。全面審視完三組核心臨床療效數據後，即可解鎖生成期末實驗報告！
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap justify-center gap-3 mb-6">
+                    <button id="tab-ahr" class="data-tab" onclick="viewData('ahr')">
+                        <i class="fas fa-wind"></i> 1️⃣ Airway Reactivity (AHR)
+                    </button>
+                    <button id="tab-eosinophil" class="data-tab" onclick="viewData('eosinophil')">
+                        <i class="fas fa-bacteria"></i> 2️⃣ BALF Eosinophil
+                    </button>
+                    <button id="tab-cytokine" class="data-tab" onclick="viewData('cytokine')">
+                        <i class="fas fa-flask-vial"></i> 3️⃣ Cytokine Profile
+                    </button>
+                </div>
+
+                <div id="chartsContainer" class="mb-6">
+                    <div id="ahrChart" class="hidden animate__animated animate__fadeIn">
+                        <div class="bg-slate-700 rounded-lg p-5 border-l-4 border-red-500">
+                            <h4 class="text-lg font-bold text-red-300 mb-2">
+                                <i class="fas fa-wind"></i> 甲基膽鹼 (Methacholine) 激發試驗 vs 呼吸道阻力
+                            </h4>
+                            <div class="chart-container">
+                                <canvas id="ahrChartCanvas"></canvas>
+                            </div>
+                            <div class="text-slate-300 text-xs mt-3 bg-slate-900 p-3 rounded space-y-1">
+                                <p><strong class="text-red-400">PC 氣喘對照組（紅線）：</strong> 隨甲基膽鹼濃度上升，呼吸道阻力急遽飆升，呈現典型的高反應性（AHR）。</p>
+                                <p><strong class="text-emerald-400">DLL1-DCs 治療組（綠線）：</strong> 曲線顯著平緩，呼吸道阻力獲得實質控制，恢復接近正常小鼠水準。</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="eosinophilChart" class="hidden animate__animated animate__fadeIn">
+                        <div class="bg-slate-700 rounded-lg p-5 border-l-4 border-orange-500">
+                            <h4 class="text-lg font-bold text-orange-300 mb-2">
+                                <i class="fas fa-bacteria"></i> 肺泡灌洗液 (BALF) 發炎細胞絕對計數
+                            </h4>
+                            <div class="chart-container">
+                                <canvas id="eosinophilChartCanvas"></canvas>
+                            </div>
+                            <div class="text-slate-300 text-xs mt-3 bg-slate-900 p-3 rounded space-y-1">
+                                <p><strong class="text-red-400">PC 氣喘對照組：</strong> 嗜酸性球（Eosinophil）數量爆增至 <strong>4.2 × 10⁶</strong>，主導強烈的過敏性發炎反應。</p>
+                                <p><strong class="text-emerald-400">DLL1-DCs 治療組：</strong> 嗜酸性球大幅清除降低至 <strong>0.6 × 10⁶</strong>（減幅高達 85%），成效顯著。</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="cytokineChart" class="hidden animate__animated animate__fadeIn">
+                        <div class="bg-slate-700 rounded-lg p-5 border-l-4 border-blue-500">
+                            <h4 class="text-lg font-bold text-blue-300 mb-2">
+                                <i class="fas fa-flask-vial"></i> 肺部組織 T 輔助細胞激素特徵譜轉向
+                            </h4>
+                            <div class="chart-container">
+                                <canvas id="cytokineChartCanvas"></canvas>
+                            </div>
+                            <div class="text-slate-300 text-xs mt-3 bg-slate-900 p-3 rounded space-y-1">
+                                <p><strong class="text-red-400">Th2 型細胞激素（IL-4, 5, 13, Eotaxin）：</strong> 治療後產量皆斷崖式抑制下降約 85-90%。</p>
+                                <p><strong class="text-emerald-400">Th1 型細胞激素（IFN-γ, IL-2）：</strong> 表現量顯著暴增 15 倍以上，證實成功觸發體內免疫重編程。</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-4 mb-6">
+                    <div class="bg-slate-950 bg-opacity-40 border border-slate-700 rounded-lg p-3 text-center">
+                        <div class="text-xl mb-1" id="checkStatus1">❌</div>
+                        <p class="text-xs text-slate-400">AHR 反應曲線</p>
+                    </div>
+                    <div class="bg-slate-950 bg-opacity-40 border border-slate-700 rounded-lg p-3 text-center">
+                        <div class="text-xl mb-1" id="checkStatus2">❌</div>
+                        <p class="text-xs text-slate-400">BALF 細胞分類</p>
+                    </div>
+                    <div class="bg-slate-950 bg-opacity-40 border border-slate-700 rounded-lg p-3 text-center">
+                        <div class="text-xl mb-1" id="checkStatus3">❌</div>
+                        <p class="text-xs text-slate-400">細胞激素定量</p>
+                    </div>
+                </div>
+
+                <div class="flex justify-between">
+                    <button class="text-cyan-400 font-bold py-2 px-4 rounded-lg hover:bg-slate-700 transition flex items-center gap-2" onclick="backToStage2()">
+                        <i class="fas fa-arrow-left"></i> 返回關卡 2
+                    </button>
+                    <button id="reportBtn" class="btn-primary hidden px-6 py-2 flex items-center gap-2" onclick="generateReport()">
+                        <i class="fas fa-file-contract"></i> 生成期末實驗報告
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="ending" class="scene w-full max-w-4xl">
+            <div class="bg-slate-800 bg-opacity-90 rounded-2xl shadow-2xl p-10 backdrop-blur-sm border border-cyan-500 border-opacity-30">
+                <div class="text-center mb-6">
+                    <h2 class="text-4xl font-bold glow-text mb-2 animate__animated animate__bounceIn">
+                        <i class="fas fa-trophy text-yellow-500"></i> 實驗挑戰成功！
+                    </h2>
+                    <p class="text-xl text-slate-300 font-semibold animate__animated animate__slideInUp">
+                        DLL1-DCs 細胞重編程療法機制驗證完畢
+                    </p>
+                </div>
+
+                <div class="flex flex-col items-center mb-8" style="gap: 16px;">
+                    <img src="https://i.meee.com.tw/5kEIcoY.png" alt="健康小鼠" style="max-width: 300px; width: 100%; border-radius: 20px; box-shadow: 0 0 15px rgba(74, 222, 128, 0.3); animation: mouseGlowPulse 2s ease-in-out infinite;" />
+                    <p style="font-size: 22px; font-weight: 700; color: #4ade80; text-align: center; text-shadow: 0 0 15px rgba(74, 222, 128, 0.4);">
+                        實驗成功！小鼠感謝您的幫助，牠已恢復健康！
+                    </p>
+                </div>
+
+                <div class="bg-gradient-to-r from-slate-900 to-slate-800 border-2 border-emerald-500 rounded-xl p-6 mb-6">
+                    <h3 class="text-xl font-bold text-emerald-300 mb-4 flex items-center gap-2">
+                        <i class="fas fa-check-double"></i> 治療終點指標逆轉成果
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                        <div class="bg-slate-800 rounded-lg p-4 border-l-4 border-emerald-500 space-y-2">
+                            <p class="text-sm font-bold text-emerald-400 flex items-center gap-1">
+                                <i class="fas fa-heart-pulse"></i> 生理功能恢復
+                            </p>
+                            <p>● 支氣管平滑肌過度收縮緩解，AHR 降至近正常水準。</p>
+                            <p>● 杯狀細胞增生受抑，氣道病理性黏液分泌阻斷。</p>
+                            <p>● 氣喘誘發之咳嗽、喘鳴臨床表徵消失。</p>
+                        </div>
+                        <div class="bg-slate-800 rounded-lg p-4 border-l-4 border-blue-500 space-y-2">
+                            <p class="text-sm font-bold text-blue-400 flex items-center gap-1">
+                                <i class="fas fa-microscope"></i> 組織病理改善
+                            </p>
+                            <p>● 支氣管管腔與周邊發炎細胞（嗜酸性球）浸潤銳減 85% 以上。</p>
+                            <p>● 上皮增厚與上皮下膠原沉積（氣道重塑）獲得實質性逆轉。</p>
+                            <p>● 血清中致病性過敏抗體 IgE 全面下降。</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="certificate animate__animated animate__fadeInUp">
+                    <h2>🏆 進階免疫學挑戰 認證證書</h2>
+                    <div class="certificate-content my-4">
+                        <p class="text-lg font-bold mb-2">致優秀之 研發研究員</p>
+                        <p class="mb-4 text-sm text-amber-900">
+                            您已成功通過進階免疫學虛擬實作作業評估：<br>
+                            <strong class="text-base text-amber-950">「Immune Engineer: Reversing the Asthma Storm」</strong>
+                        </p>
+                        <div class="bg-amber-50 bg-opacity-60 border-t border-b border-amber-600 py-3 my-3 text-left">
+                            <p class="text-xs font-bold text-amber-950 mb-2 text-center">核心免疫機制精通摘要</p>
+                            <ul class="space-y-1 text-xs text-amber-900 list-disc list-inside">
+                                <li>掌握 Th1/Th2 軸向失衡與過敏性呼吸道發炎（IgE, Eosinophil）病理機制。</li>
+                                <li>精通 Notch 訊號通路（DLL1-Notch3 受體軸）誘導 T 細胞分化定向原理。</li>
+                                <li>理解樹突細胞（DCs）過繼轉移療法之體外基因修飾工程與臨床轉譯應用。</li>
+                                <li>具備多層次生物學數據整合分析能力（抗體類別、細胞激素譜、靶器官生理阻力）。</li>
+                            </ul>
+                        </div>
+                        <p class="mt-4 text-xs text-amber-800">
+                            簽發日期：2026 年 5 月 30 日
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex justify-center gap-4 mt-6">
+                    <button class="text-cyan-400 font-bold py-2 px-6 rounded-lg border-2 border-cyan-400 hover:bg-slate-700 transition flex items-center gap-2" onclick="backToDashboard()">
+                        <i class="fas fa-arrow-left"></i> 重置並回主頁
+                    </button>
+                    <button class="btn-primary px-6 py-2 flex items-center gap-2" onclick="downloadCertificate()">
+                        <i class="fas fa-download"></i> 下載認證報告
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 答錯快閃遮罩 -->
+    <div id="wrong-overlay">
+        <img src="https://i.meee.com.tw/MHgyCVP.png" alt="答錯圖示" />
+        <p>回答錯誤！小鼠鼠很生氣！ -40HP</p>
+    </div>
+
+    <!-- 遊戲失敗全螢幕畫面 -->
+    <div id="game-over-screen">
+        <div class="game-over-content">
+            <div class="game-over-title">
+                <i class="fas fa-skull-crossbones"></i> 實驗失敗！
+            </div>
+            <img src="https://i.meee.com.tw/tXQYjcT.jpg" alt="失敗小鼠" style="max-width: 250px; width: 100%; border-radius: 16px; margin: 0 auto 16px; display: block;" />
+            <p class="game-over-text">
+                小鼠鼠回吱星了...去當鼠天使了...吱吱...
+            </p>
+            <div class="game-over-stats">
+                <div class="game-over-stat-item">
+                    <i class="fas fa-heart-crack"></i> 生命值耗盡
+                </div>
+            </div>
+            <button class="game-over-button" onclick="restartGame()">
+                <i class="fas fa-rotate-left mr-2"></i> 重新實驗 (Restart)
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 全局狀態管理
+        let hp = 100;
+        let gameState = {
+            stage1Complete: false,
+            stage2Complete: false,
+            dataChecked: {
+                ahr: false,
+                eosinophil: false,
+                cytokine: false
+            },
+            charts: {}
+        };
+
+        // HUD 數值動態渲染
+        function updateHUD(inflammation, th1, th2, health) {
+            document.getElementById('hudInflammation').style.width = inflammation + '%';
+            document.getElementById('hudInflammationValue').textContent = inflammation + '%';
+            
+            document.getElementById('hudBalance').style.width = th1 + '%';
+            document.getElementById('hudTh1Value').textContent = th1 + '%';
+            document.getElementById('hudTh2Value').textContent = th2 + '%';
+            
+            document.getElementById('hudHealth').style.width = health + '%';
+            document.getElementById('hudHealthValue').textContent = health + '%';
+
+            // 更新生命值 UI
+            document.getElementById('hudHP').style.width = (hp / 100 * 100) + '%';
+            document.getElementById('hudHPValue').textContent = hp;
+            
+            // 改變血條顏色 - 低於 50% 時變黃色，低於 25% 時變紅色
+            const hpBar = document.getElementById('hudHP');
+            if (hp <= 25) {
+                hpBar.style.background = 'linear-gradient(90deg, #dc2626, #ef4444, #f87171) !important';
+            } else if (hp <= 50) {
+                hpBar.style.background = 'linear-gradient(90deg, #f59e0b, #fbbf24, #fcd34d) !important';
+            } else {
+                hpBar.style.background = 'linear-gradient(90deg, #ef4444, #f43f5e, #ec4899) !important';
+            }
+        }
+
+        // 場景切換邏輯
+        function switchScene(sceneId) {
+            document.querySelectorAll('.scene').forEach(scene => {
+                scene.classList.remove('active');
+            });
+            document.getElementById(sceneId).classList.add('active');
+            window.scrollTo(0, 0);
+        }
+
+        function backToDashboard() {
+            // 重置遊戲
+            hp = 100;  // 重設生命值
+            gameState.stage1Complete = false;
+            gameState.stage2Complete = false;
+            gameState.dataChecked = { ahr: false, eosinophil: false, cytokine: false };
+            
+            // 重置按鈕與顯示
+            document.querySelectorAll('.capsule-card').forEach(btn => {
+                btn.disabled = false;
+                btn.classList.remove('correct', 'incorrect');
+            });
+            document.getElementById('feedback1').classList.add('hidden');
+            document.getElementById('explanation1').classList.add('hidden');
+            document.getElementById('nextBtn1').classList.add('hidden');
+            document.getElementById('feedback2').classList.add('hidden');
+            document.getElementById('explanation2').classList.add('hidden');
+            document.getElementById('cellEngineeringAnimation').classList.add('hidden');
+            document.getElementById('nextBtn2').classList.add('hidden');
+            document.getElementById('reportBtn').classList.add('hidden');
+            
+            document.getElementById('checkStatus1').textContent = '❌';
+            document.getElementById('checkStatus2').textContent = '❌';
+            document.getElementById('checkStatus3').textContent = '❌';
+            
+            document.querySelectorAll('.data-tab').forEach(tab => tab.classList.remove('checked'));
+            document.getElementById('ahrChart').classList.add('hidden');
+            document.getElementById('eosinophilChart').classList.add('hidden');
+            document.getElementById('cytokineChart').classList.add('hidden');
+
+            if(gameState.charts.ahr) { gameState.charts.ahr.destroy(); gameState.charts.ahr = null; }
+            if(gameState.charts.eosinophil) { gameState.charts.eosinophil.destroy(); gameState.charts.eosinophil = null; }
+            if(gameState.charts.cytokine) { gameState.charts.cytokine.destroy(); gameState.charts.cytokine = null; }
+
+            updateHUD(90, 10, 90, 20);
+            switchScene('dashboard');
+        }
+
+        function startGame() {
+            switchScene('stage1');
+        }
+
+        // 關卡 1 邏輯
+        function checkAnswer1(answer) {
+            const feedback = document.getElementById('feedback1');
+            const feedbackText = document.getElementById('feedbackText1');
+            const explanation = document.getElementById('explanation1');
+            const nextBtn = document.getElementById('nextBtn1');
+            const buttons = document.querySelectorAll('#stage1 .capsule-card');
+
+            if (answer === 'B') {
+                buttons.forEach(btn => btn.disabled = true);
+                buttons[1].classList.add('correct');
+                feedbackText.innerHTML = '<span><i class="fas fa-circle-check text-emerald-400 text-xl mr-1"></i> <strong>分析完全正確！</strong> 過敏原誘導的 Th2 活化與 ILC2 釋放的下游因子（IL-4, IL-5, IL-13）正是引發過敏性發炎的核心級聯瀑布。</span>';
+                explanation.classList.remove('hidden');
+                feedback.classList.remove('hidden');
+                nextBtn.classList.remove('hidden');
+                gameState.stage1Complete = true;
+                
+                triggerParticleAnimation();
+                updateHUD(80, 15, 85, 25);
+            } else {
+                const idx = answer === 'A' ? 0 : 2;
+                buttons[idx].classList.add('incorrect');
+                feedbackText.innerHTML = '<span><i class="fas fa-circle-xmark text-red-400 text-xl mr-1"></i> <strong>病理診斷有誤。</strong> 提示：目前微環境呈現強烈高 IgE 與嗜酸性球浸潤，此非該細胞軸之典型特徵。請重新思索上游啟動關鍵！</span>';
+                feedback.classList.remove('hidden');
+                buttons[idx].disabled = true;
+                
+                // 答錯扣血邏輯
+                hp -= 40;
+                if (hp < 0) hp = 0;
+                updateHUD(80, 15, 85, 25);
+                
+                // 顯示錯誤遮罩
+                const wrongOverlay = document.getElementById('wrong-overlay');
+                wrongOverlay.classList.add('show');
+                
+                // 1000ms 後隱藏遮罩，但檢查是否遊戲失敗
+                setTimeout(() => {
+                    wrongOverlay.classList.remove('show');
+                    if (hp <= 0) {
+                        showGameOverScreen();
+                    }
+                }, 1000);
+            }
+        }
+
+        function triggerParticleAnimation() {
+            const container = document.getElementById('particleContainer');
+            const icons = ['fa-circle-radiation', 'fa-droplet', 'fa-bacterium'];
+            
+            for (let i = 0; i < 6; i++) {
+                setTimeout(() => {
+                    const particle = document.createElement('div');
+                    particle.className = 'floating-particle';
+                    particle.innerHTML = `<i class="fas ${icons[i % 3]} text-red-500 opacity-70"></i>`;
+                    particle.style.left = (20 + Math.random() * 60) + '%';
+                    container.appendChild(particle);
+                    setTimeout(() => particle.remove(), 2000);
+                }, i * 250);
+            }
+        }
+
+        function goToStage2() {
+            if (gameState.stage1Complete) switchScene('stage2');
+        }
+
+        // 關卡 2 邏輯
+        function checkAnswer2(answer) {
+            const feedback = document.getElementById('feedback2');
+            const feedbackText = document.getElementById('feedbackText2');
+            const cellAnimation = document.getElementById('cellEngineeringAnimation');
+            const buttons = document.querySelectorAll('#stage2 .capsule-card');
+
+            if (answer === 'C') {
+                buttons.forEach(btn => btn.disabled = true);
+                buttons[2].classList.add('correct');
+                feedbackText.innerHTML = '<span><i class="fas fa-circle-check text-emerald-400 text-xl mr-1"></i> <strong>策略選擇正確！</strong> DLL1-DCs 基因工程細胞療法能透過特異性 Notch 訊號傳導，主動介入並重新引導 T 細胞的分化命運。啟動體外重組程序...</span>';
+                feedback.classList.remove('hidden');
+                
+                cellAnimation.classList.remove('hidden');
+                simulateCellEngineering();
+            } else {
+                const idx = answer === 'A' ? 0 : 1;
+                buttons[idx].classList.add('incorrect');
+                feedbackText.innerHTML = '<span><i class="fas fa-circle-xmark text-red-400 text-xl mr-1"></i> <strong>非最佳靶向方案。</strong> 該方法雖有免疫調節意圖，但無法提供專一、持久且能對抗原特異性 CD4+ T 細胞進行「主動免疫定向編程」的效果。再試一次！</span>';
+                feedback.classList.remove('hidden');
+                buttons[idx].disabled = true;
+                
+                // 答錯扣血邏輯
+                hp -= 40;
+                if (hp < 0) hp = 0;
+                updateHUD(80, 15, 85, 25);
+                
+                // 顯示錯誤遮罩
+                const wrongOverlay = document.getElementById('wrong-overlay');
+                wrongOverlay.classList.add('show');
+                
+                // 1000ms 後隱藏遮罩，但檢查是否遊戲失敗
+                setTimeout(() => {
+                    wrongOverlay.classList.remove('show');
+                    if (hp <= 0) {
+                        showGameOverScreen();
+                    }
+                }, 1000);
+            }
+        }
+
+        function simulateCellEngineering() {
+            const percentageText = document.getElementById('progressPercentage');
+            const cellIcon = document.getElementById('cellIcon');
+            let currentProgress = 0;
+
+            const interval = setInterval(() => {
+                currentProgress += Math.floor(Math.random() * 15) + 5;
+                if (currentProgress >= 100) {
+                    currentProgress = 100;
+                    clearInterval(interval);
+                    
+                    cellIcon.classList.remove('fa-circle-notch', 'animate-spin');
+                    cellIcon.classList.add('fa-square-check', 'engineered');
+                    
+                    setTimeout(() => {
+                        document.getElementById('explanation2').classList.remove('hidden');
+                        document.getElementById('nextBtn2').classList.remove('hidden');
+                        gameState.stage2Complete = true;
+                        updateHUD(55, 45, 55, 50);
+                    }, 400);
+                }
+                percentageText.textContent = currentProgress + '%';
+            }, 200);
+        }
+
+        function backToStage1() { switchScene('stage1'); }
+        function backToStage2() { switchScene('stage2'); }
+        function goToStage3() {
+            if (gameState.stage2Complete) switchScene('stage3');
+        }
+
+        // 關卡 3 數據驗證邏輯
+        function viewData(dataType) {
+            document.getElementById('ahrChart').classList.add('hidden');
+            document.getElementById('eosinophilChart').classList.add('hidden');
+            document.getElementById('cytokineChart').classList.add('hidden');
+            
+            document.querySelectorAll('.data-tab').forEach(btn => btn.classList.remove('checked'));
+            document.getElementById('tab-' + dataType).classList.add('checked');
+
+            if (dataType === 'ahr') {
+                document.getElementById('ahrChart').classList.remove('hidden');
+                gameState.dataChecked.ahr = true;
+                document.getElementById('checkStatus1').textContent = '✅';
+                if (!gameState.charts.ahr) initAHRChart();
+            } else if (dataType === 'eosinophil') {
+                document.getElementById('eosinophilChart').classList.remove('hidden');
+                gameState.dataChecked.eosinophil = true;
+                document.getElementById('checkStatus2').textContent = '✅';
+                if (!gameState.charts.eosinophil) initEosinophilChart();
+            } else if (dataType === 'cytokine') {
+                document.getElementById('cytokineChart').classList.remove('hidden');
+                gameState.dataChecked.cytokine = true;
+                document.getElementById('checkStatus3').textContent = '✅';
+                if (!gameState.charts.cytokine) initCytokineChart();
+            }
+
+            // 檢查是否所有數據都看過
+            if (gameState.dataChecked.ahr && gameState.dataChecked.eosinophil && gameState.dataChecked.cytokine) {
+                document.getElementById('reportBtn').classList.remove('hidden');
+                updateHUD(15, 80, 20, 95);
+            }
+        }
+
+        // 圖表初始化定義
+        function initAHRChart() {
+            const ctx = document.getElementById('ahrChartCanvas').getContext('2d');
+            gameState.charts.ahr = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['0.1', '0.3', '1.0', '3.0', '10.0', '30.0'],
+                    datasets: [
+                        {
+                            label: 'PC 氣喘對照組 (AHR 陽性)',
+                            data: [6, 15, 28, 50, 75, 98],
+                            borderColor: '#ef4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.08)',
+                            borderWidth: 3,
+                            tension: 0.3,
+                            fill: true
+                        },
+                        {
+                            label: 'DLL1-DCs 基因工程治療組',
+                            data: [4, 5, 8, 11, 14, 18],
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.08)',
+                            borderWidth: 3,
+                            tension: 0.3,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#cbd5e1', font: { size: 12 } } }
+                    },
+                    scales: {
+                        y: {
+                            ticks: { color: '#cbd5e1' },
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            title: { display: true, text: '相對呼吸道阻力增加率 (Relative RL, %)', color: '#94a3b8' }
+                        },
+                        x: {
+                            ticks: { color: '#cbd5e1' },
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            title: { display: true, text: 'Methacholine 激發濃度 (mg/mL)', color: '#94a3b8' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function initEosinophilChart() {
+            const ctx = document.getElementById('eosinophilChartCanvas').getContext('2d');
+            gameState.charts.eosinophil = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['嗜酸性球 (Eosinophil)', '嗜中性球 (Neutrophil)', '淋巴球 (Lymphocyte)', '巨噬細胞 (Macrophage)'],
+                    datasets: [
+                        {
+                            label: 'PC 氣喘對照組',
+                            data: [4.2, 0.7, 0.5, 0.4],
+                            backgroundColor: 'rgba(239, 68, 68, 0.75)',
+                            borderColor: '#ef4444',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'DLL1-DCs 治療組',
+                            data: [0.6, 0.3, 0.4, 0.3],
+                            backgroundColor: 'rgba(16, 185, 129, 0.75)',
+                            borderColor: '#10b981',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#cbd5e1', font: { size: 12 } } }
+                    },
+                    scales: {
+                        y: {
+                            ticks: { color: '#cbd5e1' },
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            title: { display: true, text: '灌洗液細胞絕對計數 (× 10⁶ / 隻)', color: '#94a3b8' }
+                        },
+                        x: { ticks: { color: '#cbd5e1' }, grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function initCytokineChart() {
+            const ctx = document.getElementById('cytokineChartCanvas').getContext('2d');
+            gameState.charts.cytokine = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['IL-4 (Th2)', 'IL-5 (Th2)', 'IL-13 (Th2)', 'Eotaxin (趨化)', 'IFN-γ (Th1)', 'IL-2 (Th1)'],
+                    datasets: [
+                        {
+                            label: 'PC 氣喘對照組',
+                            data: [850, 710, 590, 1180, 110, 75],
+                            backgroundColor: 'rgba(239, 68, 68, 0.75)',
+                            borderColor: '#ef4444',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'DLL1-DCs 治療組',
+                            data: [85, 62, 49, 140, 2100, 1650],
+                            backgroundColor: 'rgba(16, 185, 129, 0.75)',
+                            borderColor: '#10b981',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: {
+                        legend: { labels: { color: '#cbd5e1', font: { size: 12 } } }
+                    },
+                    scales: {
+                        x: {
+                            type: 'logarithmic',
+                            ticks: { color: '#cbd5e1' },
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            title: { display: true, text: '組織蛋白液濃度表達量 (pg/mL, 對數軸)', color: '#94a3b8' }
+                        },
+                        y: { ticks: { color: '#cbd5e1' }, grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function generateReport() {
+            switchScene('ending');
+            confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
+        }
+
+        function downloadCertificate() {
+            alert('✅ 實驗認證數據報告生成完成！\n\n您可以隨時在瀏覽器中按下「Ctrl + P」或點選列印，直接將此完整互動介面與學習摘要另存為 PDF 格式報告。');
+        }
+
+        // 遊戲失敗畫面
+        function showGameOverScreen() {
+            const gameOverScreen = document.getElementById('game-over-screen');
+            gameOverScreen.classList.add('show');
+        }
+
+        function restartGame() {
+            const gameOverScreen = document.getElementById('game-over-screen');
+            gameOverScreen.classList.remove('show');
+            hp = 100;
+            backToDashboard();
+        }
+    </script>
+</body>
+</html>
